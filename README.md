@@ -1,39 +1,115 @@
 # MeuBolso
 
-Aplicação full-stack para organizar finanças pessoais: receitas, despesas, categorias, metas e um painel mensal.
+Aplicação full stack de finanças pessoais com **React, TypeScript, Node.js, Express e PostgreSQL**. Reúne receitas, despesas, categorias e metas em um painel com filtro mensal.
 
-## Estrutura
+Projeto de portfólio de [Lucas Amorim](https://github.com/LUCASAMR23), para praticar a integração entre interface, API autenticada e banco relacional.
+
+## Funcionalidades
+
+- Cadastro e login, hash de senha com bcrypt e token JWT.
+- Criação de categorias de receita e despesa.
+- Lançamentos com descrição, valor, categoria e data.
+- Resumo mensal de receitas, despesas e saldo.
+- Distribuição de despesas por categoria e seis lançamentos mais recentes.
+- Cadastro de metas com valor desejado e prazo.
+- Interface responsiva com estados de carregamento e erro.
+
+O resumo financeiro usa o mês selecionado; os lançamentos recentes e as metas são consultados separadamente, sem esse filtro.
+
+## Arquitetura
 
 ```text
-MeuBolso/
-├── backend/     # API REST, autenticação JWT e PostgreSQL
-├── database/    # schema do banco
-└── frontend/    # dashboard React responsivo
+React + TypeScript
+        │ HTTP / JSON + Bearer token
+        ▼
+Express + TypeScript
+        │ consultas SQL parametrizadas
+        ▼
+PostgreSQL
 ```
 
-## Funcionalidades da primeira versão
+| Diretório | Responsabilidade |
+| --- | --- |
+| `frontend/src/` | Interface, sessão e cliente HTTP |
+| `backend/src/routes/auth.ts` | Cadastro e login |
+| `backend/src/routes/finance.ts` | Categorias, lançamentos, metas e dashboard |
+| `backend/src/middleware/auth.ts` | Validação do JWT |
+| `database/schema.sql` | Tabelas, restrições e índice |
 
-- Cadastro e login com senha protegida por hash
-- Lançamentos de receita e despesa com categoria e data
-- Resumo mensal: receitas, despesas, saldo e gastos por categoria
-- Metas financeiras mensais e acompanhamento de progresso
-- Interface responsiva com filtros por mês
+## Executar localmente
 
-## Como executar
+Use Node.js 22.12 ou superior compatível com as dependências, npm e PostgreSQL.
 
-1. Crie um banco PostgreSQL chamado `meubolso` e execute `database/schema.sql`.
-2. Copie `backend/.env.example` para `backend/.env` e preencha as variáveis.
-3. Em dois terminais:
+### Banco
 
-```bash
-cd backend && npm install && npm run dev
-cd frontend && npm install && npm run dev
+Na raiz do repositório, crie um banco vazio e aplique o schema:
+
+```sh
+createdb -U postgres meubolso
+psql -U postgres -d meubolso -v ON_ERROR_STOP=1 -f database/schema.sql
 ```
 
-O front-end espera a API em `http://localhost:3333/api/v1`.
+As ferramentas PostgreSQL precisam estar no PATH. Também é possível executar o arquivo em um cliente gráfico. Aplique o schema inicial em um banco vazio.
 
-## Tecnologias
+### Configuração
 
-- React, TypeScript e Vite
-- Node.js, Express, TypeScript e JWT
-- PostgreSQL
+Copie `backend/.env.example` para `backend/.env`. No PowerShell:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+Ajuste `DATABASE_URL`, defina uma chave própria em `JWT_SECRET` e mantenha `PORT=3333` para usar o endereço padrão da interface. Não versione o arquivo real de ambiente.
+
+### Serviços
+
+Em um terminal, partindo da raiz:
+
+```sh
+cd backend
+npm ci
+npm run dev
+```
+
+Em outro terminal, também partindo da raiz:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Abra o endereço do Vite. A API usa `http://localhost:3333`; o frontend usa `http://localhost:3333/api/v1`. Para mudar a API, configure `VITE_API_URL` em `frontend/.env.local`.
+
+No PowerShell, use `npm.cmd` se a política local bloquear `npm.ps1`.
+
+## API
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| GET | `/health` | Público; verifica se o servidor responde |
+| POST | `/api/v1/auth/register` | Público |
+| POST | `/api/v1/auth/login` | Público |
+| GET | `/api/v1/dashboard?month=2026-12` | JWT |
+| GET / POST | `/api/v1/categories` | JWT |
+| POST | `/api/v1/transactions` | JWT |
+| POST | `/api/v1/goals` | JWT |
+
+Rotas protegidas recebem `Authorization: Bearer <token>`.
+
+## Verificação
+
+Execute em cada diretório, `backend/` e `frontend/`:
+
+```sh
+npm run typecheck
+npm run build
+```
+
+Esses comandos verificam tipos e compilação; não substituem testes com PostgreSQL.
+
+## Limites e evolução
+
+MVP para estudo. Ainda não há edição/exclusão de lançamentos nem rota para atualizar o progresso das metas. O token fica no armazenamento local do navegador.
+
+Próximas melhorias: testes de integração, validação rigorosa dos dados e da propriedade de categorias, edição de lançamentos e evolução da autenticação. Use dados fictícios nas demonstrações.
