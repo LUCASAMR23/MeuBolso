@@ -13,6 +13,9 @@ Projeto de portfólio de [Lucas Amorim](https://github.com/LUCASAMR23), para pra
 - Distribuição de despesas por categoria e seis lançamentos mais recentes.
 - Cadastro de metas com valor desejado e prazo.
 - Interface responsiva com estados de carregamento e erro.
+- Formulários de lançamentos e metas preservam os dados em caso de erro e bloqueiam reenvios durante o salvamento.
+- Categorias de lançamentos são verificadas por usuário e tipo (receita ou despesa).
+- Validação de valores positivos, precisão de centavos, limites de texto e datas do calendário.
 
 O resumo financeiro usa o mês selecionado; os lançamentos recentes e as metas são consultados separadamente, sem esse filtro.
 
@@ -108,8 +111,21 @@ npm run build
 
 Esses comandos verificam tipos e compilação; não substituem testes com PostgreSQL.
 
+Na pasta `backend/`, `npm test` executa testes de validação e rotas HTTP. Para incluir o teste com PostgreSQL, configure `TEST_DATABASE_URL` para um banco de teste e rode o mesmo comando. O teste cria um schema exclusivo e o remove ao terminar; o usuário do banco precisa de permissão para criar schemas. Sem essa variável, somente o teste PostgreSQL é marcado como ignorado.
+
+Na pasta `frontend/`, instale o navegador com `npx playwright install chromium` e execute `npm run test:e2e`. No Windows, também é possível usar o Edge instalado:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm.cmd run test:e2e
+```
+
+Os testes de navegador simulam as respostas da API para verificar erros, correção e reenvio, filtragem de categorias, atualização do painel e layout mobile. O teste PostgreSQL verifica as consultas reais, incluindo rejeição de categorias de outro usuário e serialização das datas.
+
+Entradas financeiras inválidas retornam HTTP 400; categorias duplicadas retornam 409. Valores aceitam no máximo duas casas decimais e seguem o limite `NUMERIC(12,2)` do banco. O filtro mensal aceita `AAAA-MM`, com anos de 0001 a 9998, e calcula limites sem conversão de fuso; quando omitido, usa o mês corrente em UTC. Datas no dashboard usam `AAAA-MM-DD`.
+
 ## Limites e evolução
 
 MVP para estudo. Ainda não há edição/exclusão de lançamentos nem rota para atualizar o progresso das metas. O token fica no armazenamento local do navegador.
 
-Próximas melhorias: testes de integração, validação rigorosa dos dados e da propriedade de categorias, edição de lançamentos e evolução da autenticação. Use dados fictícios nas demonstrações.
+Próximas melhorias: ampliar os testes da autenticação, editar lançamentos e atualizar o progresso das metas. Use dados fictícios nas demonstrações.
